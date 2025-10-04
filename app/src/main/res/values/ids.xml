@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="imgMenu" type="id" />
+    <item name="btnTrending" type="id" />
+    <item name="btnLive" type="id" />
+    <item name="recycler_wallpapers" type="id" />
+</resources>

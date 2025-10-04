@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude specific cache directories -->
+    <exclude domain="cache" path="."/>
+    <!-- Exclude temporary files -->
+    <exclude domain="sharedpref" path="device_prefs.xml"/>
+    <!-- Include app data we want to backup -->
+    <include domain="file" path="."/>
+    <include domain="database" path="."/>
+    <include domain="sharedpref" path="."/>
+    <exclude domain="external" path="."/>
+</full-backup-content>
