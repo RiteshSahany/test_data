@@ -2,6 +2,7 @@
 
 plugins {
     id("com.android.application")
+    id("com.google.gms.google-services")
     id("org.jetbrains.kotlin.android")
     id("kotlin-parcelize")
     id("kotlin-kapt")
@@ -9,7 +10,7 @@ plugins {
 
 android {
     namespace = "com.cloverproject.wallpaperapp"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.cloverproject.wallpaperapp"
@@ -72,6 +73,7 @@ dependencies {
     // Room
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
+    implementation(libs.androidx.media3.exoplayer)
     kapt("androidx.room:room-compiler:2.6.1")
 
     // ViewModel
@@ -92,11 +94,31 @@ dependencies {
     // MultiDex support
     implementation("androidx.multidex:multidex:2.0.1")
 
-    implementation("com.github.bumptech.glide:glide:4.15.1")
-    implementation("com.google.android.material:material:1.9.0")
+    // --- Firebase ---
+    // Use the BoM to manage Firebase versions (Using a different stable version)
+    implementation(platform("com.google.firebase:firebase-bom:32.7.4"))
+
+    // Add the dependencies for the Firebase products you want to use
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-firestore-ktx")
+    implementation("com.google.firebase:firebase-storage-ktx")
+    implementation("com.google.firebase:firebase-analytics")
+
 
     // Testing
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
+
+    // Firebase BOM
+    implementation(platform("com.google.firebase:firebase-bom:32.7.0"))
+    implementation("com.google.firebase:firebase-firestore-ktx")
+    implementation("com.google.firebase:firebase-storage-ktx")
+
+    // Coroutines for Firebase
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+
+
+
 }
+

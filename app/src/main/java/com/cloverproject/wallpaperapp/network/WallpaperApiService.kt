@@ -10,7 +10,7 @@ object WallpaperApiService {
         return listOf(
             Wallpaper(
                 id = "1",
-                imageUri = Uri.parse("android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper1"),
+                imageUri = "android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper1",
                 categoryId = "1",
                 colors = listOf("green", "blue", "nature"),
                 isTrending = true,
@@ -20,7 +20,7 @@ object WallpaperApiService {
             ),
             Wallpaper(
                 id = "2",
-                imageUri = Uri.parse("android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper2"),
+                imageUri ="android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper2",
                 categoryId = "2",
                 colors = listOf("blue", "purple", "abstract"),
                 isTrending = false,
@@ -30,7 +30,7 @@ object WallpaperApiService {
             ),
             Wallpaper(
                 id = "3",
-                imageUri = Uri.parse("android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper3"),
+                imageUri ="android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper3" ,
                 categoryId = "3",
                 colors = listOf("orange", "yellow", "animal"),
                 isTrending = true,
@@ -40,7 +40,7 @@ object WallpaperApiService {
             ),
             Wallpaper(
                 id = "4",
-                imageUri = Uri.parse("android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper4"),
+                imageUri = "android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper4",
                 categoryId = "4",
                 colors = listOf("black", "blue", "space"),
                 isTrending = false,

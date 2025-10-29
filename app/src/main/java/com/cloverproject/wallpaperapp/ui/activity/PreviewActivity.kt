@@ -3,6 +3,7 @@ package com.cloverproject.wallpaperapp.ui.activity
 import android.Manifest
 import android.app.WallpaperManager
 import android.content.ContentValues
+import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.*
 import android.graphics.drawable.Drawable
@@ -11,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.util.Log
 import android.view.View
 import android.widget.SeekBar
 import android.widget.Toast
@@ -29,6 +31,7 @@ import java.io.OutputStream
 
 class PreviewActivity : AppCompatActivity() {
 
+    private var isVideoWallpaper: Boolean = false
     private lateinit var binding: ActivityPreviewBinding
     private lateinit var currentWallpaper: Wallpaper
     private lateinit var favoriteManager: FavoriteManager
@@ -63,6 +66,7 @@ class PreviewActivity : AppCompatActivity() {
             return
         }
 
+
         setupUI()
         setupClickListeners()
         setupRealTimeEffects()
@@ -71,6 +75,9 @@ class PreviewActivity : AppCompatActivity() {
     private fun setupUI() {
         binding.textWallpaperName.text = currentWallpaper.title ?: "Unknown Wallpaper"
 
+        // Always hide PlayerView since no video support
+        binding.imageWallpaper.visibility = View.VISIBLE
+
         Glide.with(this)
             .load(currentWallpaper.imageUri)
             .placeholder(R.drawable.ic_wallpaper)
@@ -78,7 +85,7 @@ class PreviewActivity : AppCompatActivity() {
             .centerCrop()
             .into(binding.imageWallpaper)
 
-        // Load original bitmap for effects and download
+        // Load bitmap for download/editing
         Glide.with(this)
             .asBitmap()
             .load(currentWallpaper.imageUri)
@@ -92,6 +99,9 @@ class PreviewActivity : AppCompatActivity() {
 
         updateFavoriteIcon()
     }
+
+
+
 
     private fun setupClickListeners() {
         // Download button click - NEW FUNCTIONALITY
@@ -110,9 +120,10 @@ class PreviewActivity : AppCompatActivity() {
         }
 
         // Favorite button click (now overlaying the image)
-        binding.btnFavorite.setOnClickListener {
+        binding.btnfavorite.setOnClickListener {
             toggleFavorite()
         }
+
 
         // Wallpaper setting panel buttons
         binding.btnSetLockScreen.setOnClickListener {
@@ -126,6 +137,7 @@ class PreviewActivity : AppCompatActivity() {
         binding.btnSetBothScreens.setOnClickListener {
             setWallpaperForBothScreens()
         }
+
     }
 
     // NEW METHOD: Check permissions and download
@@ -181,7 +193,6 @@ class PreviewActivity : AppCompatActivity() {
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                // For Android 10 and above
                 val contentValues = ContentValues().apply {
                     put(MediaStore.Images.ImageColumns.DISPLAY_NAME, fileName)
                     put(MediaStore.Images.ImageColumns.MIME_TYPE, "image/jpeg")
@@ -194,9 +205,9 @@ class PreviewActivity : AppCompatActivity() {
                     outputStream = contentResolver.openOutputStream(uri)
                 }
             } else {
-                // For Android 9 and below
                 val imagesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
                 val wallpapersDir = java.io.File(imagesDir, "Wallpapers")
+
                 if (!wallpapersDir.exists()) {
                     wallpapersDir.mkdirs()
                 }
@@ -204,7 +215,6 @@ class PreviewActivity : AppCompatActivity() {
                 val imageFile = java.io.File(wallpapersDir, fileName)
                 outputStream = java.io.FileOutputStream(imageFile)
 
-                // Add to MediaStore
                 val contentValues = ContentValues().apply {
                     put(MediaStore.Images.ImageColumns.DATA, imageFile.absolutePath)
                     put(MediaStore.Images.ImageColumns.DISPLAY_NAME, fileName)
@@ -215,8 +225,8 @@ class PreviewActivity : AppCompatActivity() {
 
             outputStream?.use { stream ->
                 if (bitmap.compress(Bitmap.CompressFormat.JPEG, 95, stream)) {
+
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        // Mark as completed
                         val contentValues = ContentValues().apply {
                             put(MediaStore.Images.ImageColumns.IS_PENDING, 0)
                         }
@@ -225,8 +235,11 @@ class PreviewActivity : AppCompatActivity() {
                         }
                     }
 
+                    // Increment counter on successful save
+                    updateDownloadCount()
+
                     runOnUiThread {
-                        Toast.makeText(this, "✅ Wallpaper saved to gallery!", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "✅ Wallpaper saved!", Toast.LENGTH_LONG).show()
                     }
                 } else {
                     throw IOException("Failed to compress bitmap")
@@ -236,24 +249,56 @@ class PreviewActivity : AppCompatActivity() {
         } catch (e: Exception) {
             e.printStackTrace()
             runOnUiThread {
-                Toast.makeText(this, "❌ Failed to save wallpaper: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "❌ Save failed: ${e.message}", Toast.LENGTH_LONG).show()
             }
-
-            // Clean up on failure
             imageUri?.let { uri ->
                 contentResolver.delete(uri, null, null)
             }
         }
     }
 
+    // SINGLE, CLEAN COUNTER METHOD
+    private fun updateDownloadCount() {
+        try {
+            val prefs = getSharedPreferences("wallpaper_app_prefs", Context.MODE_PRIVATE)
+            val count = prefs.getInt("total_downloads", 0) + 1
+            prefs.edit().putInt("total_downloads", count).apply()
+            android.util.Log.d("Preview", "Downloads: $count")
+        } catch (e: Exception) {
+            android.util.Log.e("Preview", "Counter failed: ${e.message}")
+        }
+    }
+
+
+    // ✅ ADD THIS NEW METHOD
+    private fun incrementDownloadCounter() {
+        try {
+            val sharedPrefs = getSharedPreferences("wallpaper_app_prefs", Context.MODE_PRIVATE)
+            val currentCount = sharedPrefs.getInt("total_downloads", 0)
+            val newCount = currentCount + 1
+
+            sharedPrefs.edit()
+                .putInt("total_downloads", newCount)
+                .apply()
+
+            android.util.Log.d("PreviewActivity", "Download count updated: $currentCount → $newCount")
+
+        } catch (e: Exception) {
+            android.util.Log.e("PreviewActivity", "Failed to update download counter: ${e.message}")
+        }
+    }
+
     private fun toggleWallpaperSettingPanel() {
         val isVisible = binding.wallpaperSettingPanel.visibility == View.VISIBLE
         if (isVisible) {
-            hideWallpaperSettingPanel()
+            binding.wallpaperSettingPanel.visibility = View.GONE
         } else {
-            showWallpaperSettingPanel()
+            binding.wallpaperSettingPanel.visibility = View.VISIBLE
+            // Hide effects panel if open
+            binding.hueControlPanel.visibility = View.GONE
         }
     }
+
 
     private fun showWallpaperSettingPanel() {
         binding.wallpaperSettingPanel.visibility = View.VISIBLE
@@ -274,7 +319,6 @@ class PreviewActivity : AppCompatActivity() {
             binding.hueControlPanel.visibility = View.VISIBLE
             // Hide wallpaper setting panel if open
             binding.wallpaperSettingPanel.visibility = View.GONE
-            Toast.makeText(this, "Use sliders for real-time effects!", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -453,16 +497,22 @@ class PreviewActivity : AppCompatActivity() {
     private fun blurBitmap(bitmap: Bitmap, radius: Float): Bitmap {
         if (radius <= 0f) return bitmap
 
-        val output = Bitmap.createBitmap(bitmap.width, bitmap.height, bitmap.config ?: Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(output)
+        // Use RenderScript for high-quality full image blur
+        val outputBitmap = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+        val renderScript = android.renderscript.RenderScript.create(this)
+        val input = android.renderscript.Allocation.createFromBitmap(renderScript, bitmap)
+        val output = android.renderscript.Allocation.createTyped(renderScript, input.type)
 
-        val paint = Paint()
-        paint.isAntiAlias = true
-        paint.maskFilter = BlurMaskFilter(radius, BlurMaskFilter.Blur.NORMAL)
+        val script = android.renderscript.ScriptIntrinsicBlur.create(renderScript, android.renderscript.Element.U8_4(renderScript))
+        script.setRadius(radius.coerceIn(0f, 25f))
+        script.setInput(input)
+        script.forEach(output)
+        output.copyTo(outputBitmap)
 
-        canvas.drawBitmap(bitmap, 0f, 0f, paint)
-        return output
+        renderScript.destroy()
+        return outputBitmap
     }
+
 
     private fun drawableToBitmap(drawable: android.graphics.drawable.Drawable): Bitmap {
         val bitmap = Bitmap.createBitmap(
@@ -477,21 +527,54 @@ class PreviewActivity : AppCompatActivity() {
     }
 
     private fun toggleFavorite() {
-        val newFavoriteState = favoriteManager.toggleFavorite(currentWallpaper.id)
-        currentWallpaper = currentWallpaper.copy(isFavorite = newFavoriteState)
-        updateFavoriteIcon()
+        try {
+            val isCurrentlyFavorite = favoriteManager.isFavorite(currentWallpaper.id)
+            Log.d("PreviewActivity", "🎯 Current favorite state: $isCurrentlyFavorite for ID: ${currentWallpaper.id}")
 
-        val message = if (newFavoriteState) "❤️ Added to favorites!" else "💔 Removed from favorites"
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            if (isCurrentlyFavorite) {
+                // Remove from favorites
+                favoriteManager.removeFavoriteWallpaper(currentWallpaper.id)
+                Toast.makeText(this, "💔 Removed from favorites", Toast.LENGTH_SHORT).show()
+                Log.d("PreviewActivity", "🔴 Removed from favorites: ${currentWallpaper.id}")
+            } else {
+                // Add to favorites
+                favoriteManager.addFavoriteWallpaper(currentWallpaper)
+                Toast.makeText(this, "❤️ Added to favorites!", Toast.LENGTH_SHORT).show()
+                Log.d("PreviewActivity", "🟢 Added to favorites: ${currentWallpaper.id}")
+            }
+
+            // Update the wallpaper object state
+            currentWallpaper = currentWallpaper.copy(isFavorite = !isCurrentlyFavorite)
+
+            // Force icon update immediately
+            updateFavoriteIcon()
+
+            // Log final state
+            Log.d("PreviewActivity", "✅ Final favorite state: ${favoriteManager.isFavorite(currentWallpaper.id)}")
+
+        } catch (e: Exception) {
+            Log.e("PreviewActivity", "❌ Error toggling favorite: ${e.message}", e)
+            Toast.makeText(this, "Error updating favorite: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun updateFavoriteIcon() {
-        val isFavorite = favoriteManager.isFavorite(currentWallpaper.id)
-        binding.btnFavorite.setImageResource(
-            if (isFavorite) R.drawable.ic_favorite
-            else R.drawable.ic_favorite_border
-        )
+        try {
+            val isFavorite = favoriteManager.isFavorite(currentWallpaper.id)
+            Log.d("PreviewActivity", "🔄 Updating icon for ID: ${currentWallpaper.id}, isFavorite: $isFavorite")
+
+            val iconResource = if (isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border
+            binding.btnfavorite.setImageResource(iconResource)
+
+            Log.d("PreviewActivity", "🎨 Icon updated to: ${if (isFavorite) "ic_favorite" else "ic_favorite_border"}")
+
+        } catch (e: Exception) {
+            Log.e("PreviewActivity", "❌ Error updating favorite icon: ${e.message}", e)
+        }
     }
+
+
+
 
     override fun onResume() {
         super.onResume()

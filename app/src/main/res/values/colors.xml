@@ -34,4 +34,14 @@
     <color name="img_bg">#28260F2F</color>
     <color name="Png_type">#00F44336</color>
     <color name="btn">#0190DE</color>
+
+    <color name="background_color">#F5F5F5</color>
+    <color name="text_primary">#212121</color>
+
+    <color name="placeholder_color">#CCCCCC</color>
+    <color name="colorPrimary">#6200EE</color>
+    <color name="colorPrimaryVariant">#3700B3</color>
+    <color name="colorOnPrimary">#FFFFFF</color>
+
+
 </resources>

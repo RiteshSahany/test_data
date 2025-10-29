@@ -1,10 +1,12 @@
 package com.cloverproject.wallpaperapp.ui.activity
 
 import android.content.Intent
+import android.util.Log
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.View
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -16,12 +18,20 @@ import com.cloverproject.wallpaperapp.ui.adapter.WallpaperAdapter
 import com.cloverproject.wallpaperapp.ui.adapter.CategoryAdapter
 import com.cloverproject.wallpaperapp.data.model.Wallpaper
 import com.cloverproject.wallpaperapp.data.model.Category
+import com.cloverproject.wallpaperapp.data.utils.FavoriteManager
+import androidx.lifecycle.ViewModelProvider
+import com.cloverproject.wallpaperapp.data.repository.WallpaperRepositoryImpl
+import com.cloverproject.wallpaperapp.ui.viewmodel.MainViewModel
+import com.cloverproject.wallpaperapp.ui.viewmodel.ViewModelFactory
+import com.cloverproject.wallpaperapp.data.remote.FirebaseWallpaperService
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var viewModel: MainViewModel
     private lateinit var binding: ActivityMainBinding
     private lateinit var wallpaperAdapter: WallpaperAdapter
     private lateinit var categoryAdapter: CategoryAdapter
+    private lateinit var favoriteManager: FavoriteManager
     private var allWallpapers = mutableListOf<Wallpaper>()
     private var allCategories = mutableListOf<Category>()
     private var selectedCategoryId: String? = null
@@ -32,9 +42,20 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         try {
+            favoriteManager = FavoriteManager.getInstance(this)
+
+            // Setup ViewModel with Repository
+            val wallpaperRepository = WallpaperRepositoryImpl.create(applicationContext)
+            val viewModelFactory = ViewModelFactory.create(wallpaperRepository, this)
+            viewModel = ViewModelProvider(this, viewModelFactory)[MainViewModel::class.java]
+
             setupRecyclerViews()
             setupClickListeners()
-            loadSampleData()
+            loadSampleCategories() // Keep categories as before
+
+            // Observe Firebase wallpapers instead of sample data
+            observeFirebaseWallpapers()
+
             Toast.makeText(this, "App loaded successfully! 🎉", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
@@ -42,8 +63,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // NEW: Observe Firebase wallpapers
+    private fun observeFirebaseWallpapers() {
+        viewModel.wallpapers.observe(this) { wallpapers ->
+            Log.d("MainActivity", "Received ${wallpapers.size} wallpapers from Firebase")
+            allWallpapers.clear()
+            allWallpapers.addAll(wallpapers)
+            refreshWallpapers()
+        }
+
+        viewModel.isLoading.observe(this) { isLoading ->
+            // You can add a progressBar to your layout and show/hide it here
+            // binding.progressBar.visibility = if (isLoading) View.VISIBLE else View.GONE
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+    }
+
     private fun setupRecyclerViews() {
-        // Setup wallpapers RecyclerView
         wallpaperAdapter = WallpaperAdapter(
             wallpapers = mutableListOf(),
             itemClickListener = { wallpaper ->
@@ -58,9 +97,20 @@ class MainActivity : AppCompatActivity() {
             adapter = wallpaperAdapter
         }
 
-        // Setup categories RecyclerView
+        // Updated: Category click now opens CategoryWallpapersActivity
         categoryAdapter = CategoryAdapter { category ->
-            filterByCategory(category.id)
+            if (category.id == "all") {
+                // Show all wallpapers
+                selectedCategoryId = null
+                refreshWallpapers()
+            } else {
+                // Open CategoryWallpapersActivity for Firebase filtering
+                val intent = Intent(this, CategoryWallpapersActivity::class.java).apply {
+                    putExtra(CategoryWallpapersActivity.EXTRA_CATEGORY_ID, category.id)
+                    putExtra(CategoryWallpapersActivity.EXTRA_CATEGORY_NAME, category.name)
+                }
+                startActivity(intent)
+            }
         }
 
         binding.categories.apply {
@@ -70,7 +120,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupClickListeners() {
-        // Search bar functionality
         binding.searchBar.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -79,32 +128,22 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        // FIXED: Favorite button opens FavoritesActivity only
-        binding.btnFavorite.setOnClickListener {
+        binding.btnfavorite.setOnClickListener {
             val intent = Intent(this, FavoritesActivity::class.java)
             startActivity(intent)
-            Toast.makeText(this, "Opening favorites", Toast.LENGTH_SHORT).show()
         }
 
-        // Menu button shows Settings and Categories only
         binding.btnMenu.setOnClickListener {
             showPopupMenu()
         }
 
-        // Trending button
         binding.btnTrending.setOnClickListener {
             filterTrendingWallpapers()
         }
 
-        // Live button
         binding.btnLive.setOnClickListener {
             filterLiveWallpapers()
         }
-    }
-
-    private fun loadSampleData() {
-        loadSampleCategories()
-        loadSampleWallpapers()
     }
 
     private fun loadSampleCategories() {
@@ -115,22 +154,22 @@ class MainActivity : AppCompatActivity() {
                 thumbnailUri = "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"
             ),
             Category(
-                id = "1",
+                id = "nature",
                 name = "Nature",
                 thumbnailUri = "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"
             ),
             Category(
-                id = "2",
+                id = "abstract",
                 name = "Abstract",
                 thumbnailUri = "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"
             ),
             Category(
-                id = "3",
+                id = "animals",
                 name = "Animals",
                 thumbnailUri = "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"
             ),
             Category(
-                id = "4",
+                id = "space",
                 name = "Space",
                 thumbnailUri = "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"
             )
@@ -141,57 +180,15 @@ class MainActivity : AppCompatActivity() {
         categoryAdapter.updateCategories(allCategories)
     }
 
-    private fun loadSampleWallpapers() {
-        val sampleWallpapers = listOf(
-            Wallpaper(
-                id = "1",
-                imageUri = Uri.parse("android.resource://com.cloverproject.wallpaperapp/raw/wallpaper1"),
-                categoryId = "1",
-                colors = listOf("green", "blue"),
-                isTrending = true,
-                isLive = false,
-                title = "Nature Wallpaper",
-                description = "Beautiful nature scene",
-                isFavorite = false
-            ),
-            Wallpaper(
-                id = "2",
-                imageUri = Uri.parse("android.resource://com.cloverproject.wallpaperapp/raw/wallpaper2"),
-                categoryId = "2",
-                colors = listOf("blue", "purple"),
-                isTrending = false,
-                isLive = true,
-                title = "Abstract Design",
-                description = "Beautiful abstract art",
-                isFavorite = false
-            ),
-            Wallpaper(
-                id = "3",
-                imageUri = Uri.parse("android.resource://com.cloverproject.wallpaperapp/raw/wallpaper3"),
-                categoryId = "3",
-                colors = listOf("orange", "yellow"),
-                isTrending = true,
-                isLive = false,
-                title = "Animal World",
-                description = "Amazing wildlife photo",
-                isFavorite = false
-            ),
-            Wallpaper(
-                id = "4",
-                imageUri = Uri.parse("android.resource://com.cloverproject.wallpaperapp/raw/wallpaper4"),
-                categoryId = "4",
-                colors = listOf("black", "blue"),
-                isTrending = false,
-                isLive = true,
-                title = "Space Galaxy",
-                description = "Beautiful space view",
-                isFavorite = false
-            )
-        )
-
+    private fun refreshWallpapers() {
+        // Update favorite status from FavoriteManager
+        val favoriteIds = favoriteManager.getAllFavoriteIds()
+        val updatedWallpapers = allWallpapers.map { wallpaper ->
+            wallpaper.copy(isFavorite = favoriteIds.contains(wallpaper.id))
+        }
         allWallpapers.clear()
-        allWallpapers.addAll(sampleWallpapers)
-        wallpaperAdapter.updateWallpapers(allWallpapers)
+        allWallpapers.addAll(updatedWallpapers)
+        wallpaperAdapter.updateWallpapers(getFilteredWallpapers())
     }
 
     private fun searchWallpapers(query: String) {
@@ -204,16 +201,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
         wallpaperAdapter.updateWallpapers(filteredWallpapers)
-    }
-
-    // FIXED: Category filtering works properly
-    private fun filterByCategory(categoryId: String) {
-        selectedCategoryId = if (categoryId == "all") null else categoryId
-        val filteredWallpapers = getFilteredWallpapers()
-        wallpaperAdapter.updateWallpapers(filteredWallpapers)
-
-        val categoryName = allCategories.find { it.id == categoryId }?.name ?: "Unknown"
-        Toast.makeText(this, "Showing $categoryName wallpapers", Toast.LENGTH_SHORT).show()
     }
 
     private fun filterTrendingWallpapers() {
@@ -236,7 +223,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // FIXED: Clean menu with only Settings and Categories
     private fun showPopupMenu() {
         val popupMenu = PopupMenu(this, binding.btnMenu)
         popupMenu.menuInflater.inflate(R.menu.main_menu, popupMenu.menu)
@@ -245,14 +231,14 @@ class MainActivity : AppCompatActivity() {
             when (item.itemId) {
                 R.id.action_settings -> {
                     startActivity(Intent(this, SettingsActivity::class.java))
-                    Toast.makeText(this, "Opening settings", Toast.LENGTH_SHORT).show()
                     true
                 }
                 R.id.action_categories -> {
-                    // FIXED: Category menu works properly
-                    val intent = Intent(this, CategoryMenuActivity::class.java)
-                    startActivity(intent)
-                    Toast.makeText(this, "Opening categories", Toast.LENGTH_SHORT).show()
+                    startActivity(Intent(this, CategoryBrowseActivity::class.java))
+                    true
+                }
+                R.id.action_colors -> {
+                    startActivity(Intent(this, ColorBrowseActivity::class.java))
                     true
                 }
                 else -> false

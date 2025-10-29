@@ -6,7 +6,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.cloverproject.wallpaperapp.databinding.ItemColorBinding
 
 class ColorAdapter(
-    private val colors: List<Pair<String, Int>>, // Pair<ColorName, ColorValue>
+    private val colors: List<Pair<String, Int>>,
     private val itemClickListener: (String) -> Unit
 ) : RecyclerView.Adapter<ColorAdapter.ColorViewHolder>() {
 

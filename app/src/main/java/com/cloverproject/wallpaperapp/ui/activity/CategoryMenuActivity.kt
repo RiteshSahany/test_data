@@ -1,6 +1,8 @@
 package com.cloverproject.wallpaperapp.ui.activity
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import com.cloverproject.wallpaperapp.databinding.ActivityCategoryMenuBinding
@@ -25,14 +27,16 @@ class CategoryMenuActivity : AppCompatActivity() {
             Category("1", "Nature", "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"),
             Category("2", "Abstract", "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"),
             Category("3", "Animals", "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"),
-            Category("4", "Space", "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"),
-            Category("5", "City", "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite"),
-            Category("6", "Ocean", "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite")
+            Category("4", "Space", "android.resource://com.cloverproject.wallpaperapp/drawable/ic_favorite")
         )
 
         categoryAdapter = CategoryAdapter { category ->
-            // Category selected - close activity
-            finish()
+            // Open CategoryWallpapersActivity with proper data
+            val intent = Intent(this, CategoryWallpapersActivity::class.java).apply {
+                putExtra(CategoryWallpapersActivity.EXTRA_CATEGORY_ID, category.id)
+                putExtra(CategoryWallpapersActivity.EXTRA_CATEGORY_NAME, category.name)
+            }
+            startActivity(intent)
         }
 
         binding.recyclerCategories.apply {
@@ -40,6 +44,7 @@ class CategoryMenuActivity : AppCompatActivity() {
             adapter = categoryAdapter
         }
 
-        categoryAdapter.updateCategories(categories)
+        categoryAdapter.updateCategories(categories)  // Add this line
     }
+
 }

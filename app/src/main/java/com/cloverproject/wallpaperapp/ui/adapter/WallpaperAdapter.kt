@@ -38,16 +38,13 @@ class WallpaperAdapter(
 
         fun bind(wallpaper: Wallpaper) {
             binding.apply {
-
-                // Load image using Glide
-                Glide.with(imageWallpaper.context)
-                    .load(wallpaper.imageUri)
+              Glide.with(imageWallpaper.context)
+                    .load(wallpaper.imageUri) // This will now be the download URL from Firebase Storage
                     .placeholder(R.drawable.ic_error)
                     .error(R.drawable.ic_error)
                     .centerCrop()
                     .into(imageWallpaper)
 
-                // Set click listener
                 root.setOnClickListener {
                     itemClickListener(wallpaper)
                 }

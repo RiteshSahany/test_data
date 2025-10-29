@@ -69,22 +69,50 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showStorageInfo() {
         try {
-            // Get download count safely
+            // Get download count safely and refresh it
             val totalDownloads = sharedPrefs.getInt("total_downloads", 0)
 
+            // Add more detailed storage information
+            val storageDetails = buildString {
+                appendLine("📁 Storage Location:")
+                appendLine("Pictures/Wallpapers/")
+                appendLine()
+                appendLine("📊 Download Statistics:")
+                appendLine("Total downloads: $totalDownloads")
+                appendLine()
+                appendLine("💾 File Information:")
+                appendLine("• Average size: 1-3 MB per wallpaper")
+                appendLine("• Format: JPEG (high quality)")
+                appendLine("• Effects are preserved when downloaded")
+
+                if (totalDownloads > 0) {
+                    val estimatedSize = totalDownloads * 2.0 // Average 2MB per wallpaper
+                    appendLine()
+                    appendLine("📏 Estimated storage used:")
+                    appendLine("≈ ${String.format("%.1f", estimatedSize)} MB")
+                }
+            }
+
             androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Storage Information")
-                .setMessage("Downloaded wallpapers are stored in:\nPictures/Wallpapers/\n\nTotal downloads: $totalDownloads\n\nEach wallpaper is approximately 1-3 MB")
+                .setTitle("💾 Storage Information")
+                .setMessage(storageDetails)
                 .setIcon(android.R.drawable.ic_menu_save)
                 .setPositiveButton("OK", null)
-                .setNeutralButton("Open Gallery") { _, _ ->
+                .setNeutralButton("📱 Open Gallery") { _, _ ->
                     openGallery()
                 }
+                .setNegativeButton("🔄 Refresh") { _, _ ->
+                    // Refresh the dialog to show updated count
+                    showStorageInfo()
+                }
                 .show()
+
         } catch (e: Exception) {
-            Toast.makeText(this, "Downloads are saved in Pictures/Wallpapers", Toast.LENGTH_LONG).show()
+            val fallbackCount = sharedPrefs.getInt("total_downloads", 0)
+            Toast.makeText(this, "Downloads: $fallbackCount | Saved in Pictures/Wallpapers", Toast.LENGTH_LONG).show()
         }
     }
+
 
     private fun openGallery() {
         try {
@@ -160,6 +188,18 @@ class SettingsActivity : AppCompatActivity() {
         }
         return deletedCount
     }
+
+    override fun onResume() {
+        super.onResume()
+
+        // Refresh SharedPreferences to get latest count
+        try {
+            sharedPrefs = getSharedPreferences("wallpaper_app_prefs", Context.MODE_PRIVATE)
+        } catch (e: Exception) {
+            android.util.Log.e("SettingsActivity", "Failed to refresh SharedPreferences: ${e.message}")
+        }
+    }
+
 
     override fun onSupportNavigateUp(): Boolean {
         finish()

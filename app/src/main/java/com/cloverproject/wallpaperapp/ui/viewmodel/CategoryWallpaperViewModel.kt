@@ -1,16 +1,20 @@
 package com.cloverproject.wallpaperapp.ui.viewmodel
 
 import android.content.Context
-import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.cloverproject.wallpaperapp.data.model.Wallpaper
-import androidx.core.net.toUri
+import com.cloverproject.wallpaperapp.data.remote.FirebaseWallpaperService
+import kotlinx.coroutines.launch
 
 class CategoryWallpaperViewModel(
     private val context: Context
 ) : ViewModel() {
+
+    private val firebaseService = FirebaseWallpaperService.getInstance()
 
     private val _wallpapers = MutableLiveData<List<Wallpaper>>()
     val wallpapers: LiveData<List<Wallpaper>> = _wallpapers
@@ -20,32 +24,18 @@ class CategoryWallpaperViewModel(
 
     fun loadWallpapersByCategory(categoryId: String) {
         _isLoading.value = true
-
-        // TODO: Replace with repository fetching logic
-        val sampleWallpapers = listOf(
-            Wallpaper(
-                id = "1",
-                imageUri = "android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper1".toUri(),  // Replace with actual Uri
-                categoryId = categoryId,
-                colors = listOf("blue", "green"),
-                isTrending = true,
-                isLive = false,
-                title = "Sample Wallpaper 1",
-                description = "Beautiful nature wallpaper"
-            ),
-            Wallpaper(
-                id = "2",
-                imageUri = "android.resource://com.cloverproject.wallpaperapp/drawable/wallpaper2".toUri(),  // Replace with actual Uri
-                categoryId = categoryId,
-                colors = listOf("purple", "black"),
-                isTrending = false,
-                isLive = true,
-                title = "Sample Wallpaper 2",
-                description = "Abstract art wallpaper"
-            )
-        )
-
-        _wallpapers.value = sampleWallpapers
-        _isLoading.value = false
+        viewModelScope.launch {
+            try {
+                Log.d("CategoryWallpaperVM", "Loading wallpapers for category: $categoryId")
+                val wallpapersList = firebaseService.getWallpapersByCategory(categoryId)
+                Log.d("CategoryWallpaperVM", "Loaded ${wallpapersList.size} wallpapers")
+                _wallpapers.value = wallpapersList
+                _isLoading.value = false
+            } catch (e: Exception) {
+                Log.e("CategoryWallpaperVM", "Error loading wallpapers: ${e.message}", e)
+                _wallpapers.value = emptyList()
+                _isLoading.value = false
+            }
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.cloverproject.wallpaperapp.ui.activity
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
@@ -33,9 +34,12 @@ class ColorMenuActivity : AppCompatActivity() {
         )
 
         colorAdapter = ColorAdapter(colors) { colorName ->
-            // Filter wallpapers by selected color and finish activity
-            // You can pass the selected color back to MainActivity or handle filtering here
-            finish()
+            // This is the fix
+            val intent = Intent(this, CategoryWallpapersActivity::class.java).apply {
+                putExtra(CategoryWallpapersActivity.EXTRA_CATEGORY_ID, colorName) // Pass the color name as the ID
+                putExtra(CategoryWallpapersActivity.EXTRA_CATEGORY_NAME, "$colorName Wallpapers") // Create a title
+            }
+            startActivity(intent)
         }
 
         binding.recyclerColors.apply {

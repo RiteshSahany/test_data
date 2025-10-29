@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:padding="16dp"
     android:layout_width="match_parent"
@@ -25,7 +26,7 @@
 
         <!-- Favorite icon -->
         <ImageButton
-            android:id="@+id/btn_favorite"
+            android:id="@+id/btnfavorite"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_alignParentEnd="true"
@@ -68,19 +69,21 @@
 
         <Button
             android:id="@+id/btnTrending"
-            android:text="Trending"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:layout_marginEnd="8dp"/>
+            android:backgroundTint="#000000"
+            android:text="Trending" />
 
         <Button
             android:id="@+id/btnLive"
-            android:text="Live"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:layout_marginStart="8dp"/>
+            android:backgroundTint="#0D0000"
+            android:text="Live" />
 
     </LinearLayout>
 
@@ -90,5 +93,16 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
+
+    <ProgressBar
+        android:id="@+id/progressBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
 
 </LinearLayout>

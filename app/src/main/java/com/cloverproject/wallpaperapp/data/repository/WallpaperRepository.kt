@@ -38,5 +38,7 @@ interface WallpaperRepository {
 
     suspend fun updateWallpaper(wallpaper: Wallpaper)
 
+    suspend fun addWallpaper(wallpaper: Wallpaper)
+
 
 }

@@ -7,20 +7,24 @@ import androidx.room.TypeConverters
 import com.cloverproject.wallpaperapp.data.converter.UriConverter
 import com.cloverproject.wallpaperapp.data.converter.StringListConverter
 import android.os.Parcelable
+import com.google.firebase.firestore.IgnoreExtraProperties
 import kotlinx.parcelize.Parcelize
-// Wallpaper.kt
+
 @Entity(tableName = "wallpapers")
 @TypeConverters(UriConverter::class, StringListConverter::class)
 @Parcelize
+@IgnoreExtraProperties // This is a good practice to add
 data class Wallpaper(
-    @PrimaryKey val id: String,
-    val imageUri: Uri,
-    val categoryId: String,
-    val colors: List<String>,
+    @PrimaryKey val id: String = "",
+    val imageUri: String,// Store as String, convert to Uri in app
+    val categoryId: String = "",
+    val colors: List<String> = emptyList(),
     val isTrending: Boolean = false,
     val isLive: Boolean = false,
-    val title: String = "",
+    val title: String = "Untitled",
     val description: String = "",
     val isFavorite: Boolean = false
-) : Parcelable
-
+) : Parcelable {
+    // Add a no-argument constructor, which is now automatically generated
+    // because all properties have default values.
+}

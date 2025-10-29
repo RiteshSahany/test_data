@@ -1,0 +1,38 @@
+{
+  "project_info": {
+    "project_number": "632122254073",
+    "project_id": "clover-wallpaper",
+    "storage_bucket": "clover-wallpaper.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:632122254073:android:91b03db56b88f73c577828",
+        "android_client_info": {
+          "package_name": "com.cloverproject.wallpaperapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "632122254073-5s4o43dca5p7m8h58frdp8o2omqepvmk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cloverproject.wallpaperapp",
+            "certificate_hash": "227c437f2971c295666b83669e42f4c54ecfeb9b"
+          }
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDEAhZFaStKAVqxefbVUiap9eDpOHQesIA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

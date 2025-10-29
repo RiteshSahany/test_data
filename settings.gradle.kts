@@ -9,6 +9,7 @@ pluginManagement {
         }
         mavenCentral()
         gradlePluginPortal()
+        google() // <-- Add this
     }
 }
 dependencyResolutionManagement {

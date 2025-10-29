@@ -20,4 +20,9 @@
     <string name="about">About</string>
     <string name="retry">Retry</string>
     <string name="loading">Loading...</string>
+    <string name="color_page_title">Colors</string>
+    <string name="copy_hex">Copy HEX</string>
+    <!-- In res/values/strings.xml -->
+    <string name="wallpaper_description">Custom video live wallpaper</string>
+
 </resources>
